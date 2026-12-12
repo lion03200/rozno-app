@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f7ff"><meta name="description" content="روزنو؛ برنامه‌ریزی شخصی">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>روزنو</title>
+<style>
+:root{font-family:system-ui,Tahoma,sans-serif;color:#1e2547;background:#f2f7ff}*{box-sizing:border-box}html,body{height:100%;margin:0}button,input{font:inherit}button{cursor:pointer}.shell{height:100dvh;display:flex;flex-direction:column}.top{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #e1e7f7}.brand{font-size:15px;font-weight:800;flex:1}.small{border:1px solid #e1e7f7;border-radius:10px;background:white;padding:7px 10px;color:#1e2547}.install{background:#ff7a59;color:#fff;border:0}.offline{padding:8px 12px;background:#fff0dc;color:#774800;font-size:13px}.content{min-height:0;flex:1;position:relative}iframe{display:block;border:0;width:100%;height:100%;background:#fff}.panel{max-width:520px;margin:6vh auto;padding:24px;background:#fff;border:1px solid #e1e7f7;border-radius:18px;line-height:1.8;box-shadow:0 12px 32px #1e25470d}.wrap{padding:14px}.hint{color:#6a7396;font-size:13px}.field{width:100%;border:1px solid #cbd5ed;border-radius:10px;padding:11px;direction:ltr;text-align:left}.primary{border:0;border-radius:10px;background:#ff7a59;color:white;padding:10px 18px;font-weight:700;margin-top:12px}.error{color:#b3272e;font-size:13px}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{color:#465ebe;font-size:13px}.notice{font-size:12px;color:#6a7396;margin:8px 0 0}[hidden]{display:none!important}
+</style>
+</head>
+<body><main class="shell">
+<header class="top"><span class="brand">🌤️ روزنو</span><button id="install" class="small install" hidden>نصب برنامه</button><button id="open" class="small" hidden>باز کردن در مرورگر</button><button id="reset" class="small" hidden>تنظیمات</button></header>
+<div id="offline" class="offline" hidden>اتصال اینترنت برقرار نیست. خود برنامه و داده‌ها بدون اینترنت در دسترس نیستند؛ یادآور تلگرام طبق تنظیمات سرور کار می‌کند.</div>
+<section class="content">
+ <div id="setup" class="wrap"><div class="panel"><h1>راه‌اندازی روزنو</h1><p>برای اتصال، لینک منتشرشدهٔ Apps Script را وارد کن. لینک فقط در حافظهٔ این مرورگر ذخیره می‌شود، نه در فایل‌های عمومی GitHub.</p><label for="url" class="hint">لینک وب‌اپ که به /exec ختم می‌شود</label><input id="url" class="field" type="url" dir="ltr" autocomplete="url" placeholder="https://script.google.com/macros/s/.../exec"><div id="error" class="error" role="alert"></div><button id="save" class="primary">اتصال به روزنو</button><p class="hint">اگر ورود گوگل یا نمایش داخل برنامه مسدود شود، از «باز کردن در مرورگر» استفاده کن. اطلاعات کارها به‌صورت آفلاین ذخیره نمی‌شود.</p></div></div>
+ <iframe id="app" title="برنامه روزنو" referrerpolicy="no-referrer" hidden></iframe>
+</section>
+</main>
+<script>
+'use strict';
+(function(){
+  var key='rozno-exec-url-v1',frame=document.getElementById('app'),setup=document.getElementById('setup'),input=document.getElementById('url'),error=document.getElementById('error'),open=document.getElementById('open'),reset=document.getElementById('reset'),install=document.getElementById('install'),deferred=null;
+  function valid(raw){try{var u=new URL(raw);return u.protocol==='https:'&&u.hostname==='script.google.com'&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec\/?$/.test(u.pathname)&&!u.username&&!u.password&&!u.search&&!u.hash}catch(e){return false}}
+  function store(value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
+  function get(){try{return localStorage.getItem(key)||''}catch(e){return ''}}
+  function show(url){if(!valid(url))return;input.value=url;frame.src=url;frame.hidden=false;setup.hidden=true;open.hidden=false;reset.hidden=false}
+  document.getElementById('save').addEventListener('click',function(){var url=input.value.trim();if(!valid(url)){error.textContent='لینک معتبر Apps Script با نشانی https و پایان /exec را وارد کن.';return}error.textContent='';if(!store(url)){error.textContent='امکان ذخیرهٔ تنظیمات در مرورگر وجود ندارد.';return}show(url)});
+  reset.addEventListener('click',function(){frame.hidden=true;frame.src='about:blank';setup.hidden=false;open.hidden=true;reset.hidden=true;error.textContent='' });
+  open.addEventListener('click',function(){var url=get();if(valid(url))window.open(url,'_blank','noopener,noreferrer')});
+  function online(){document.getElementById('offline').hidden=navigator.onLine}window.addEventListener('online',online);window.addEventListener('offline',online);online();
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;install.hidden=false});
+  install.addEventListener('click',async function(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;install.hidden=true});
+  window.addEventListener('appinstalled',function(){install.hidden=true;deferred=null});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(err){console.error('Service worker:',err)})});
+  show(get());
+})();
+</script>
+</body></html>
